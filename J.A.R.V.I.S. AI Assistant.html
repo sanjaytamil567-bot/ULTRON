@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#02060c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="J.A.R.V.I.S." />
+  <title>J.A.R.V.I.S. — Mark VII Neural HUD</title>
+
+  <!-- Inline PWA Web App Manifest via Data URI -->
+  <link id="pwa-manifest" rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22J.A.R.V.I.S.%20AI%20Assistant%22%2C%22short_name%22%3A%22J.A.R.V.I.S.%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%2302060c%22%2C%22theme_color%22%3A%22%2300f0ff%22%2C%22orientation%22%3A%22portrait%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20192%20192%27%3E%3Crect%20width%3D%27192%27%20height%3D%27192%27%20fill%3D%27%2302060c%27%2F%3E%3Ccircle%20cx%3D%2796%27%20cy%3D%2796%27%20r%3D%2770%27%20fill%3D%27none%27%20stroke%3D%27%2300f0ff%27%20stroke-width%3D%276%27%2F%3E%3Ccircle%20cx%3D%2796%27%20cy%3D%2796%27%20r%3D%2742%27%20fill%3D%27none%27%20stroke%3D%27%230088ff%27%20stroke-width%3D%274%27%20stroke-dasharray%3D%2710%208%27%2F%3E%3Ccircle%20cx%3D%2796%27%20cy%3D%2796%27%20r%3D%2718%27%20fill%3D%27%2300f0ff%27%2F%3E%3C%2Fsvg%3E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Orbitron & Share Tech Mono & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Orbitron:wght@400;600;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-obsidian: #02060c;
+      --neon-cyan: #00f0ff;
+      --electric-blue: #0088ff;
+      --alert-amber: #ffaa00;
+      --alert-crimson: #ff2a4b;
+      --panel-bg: rgba(4, 18, 34, 0.72);
+      --border-cyan: rgba(0, 240, 255, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-obsidian);
+      color: #dff9ff;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      min-height: 100dvh;
+      background-image:
+        radial-gradient(circle at 50% 42%, rgba(0, 136, 255, 0.14) 0%, rgba(2, 6, 12, 0.96) 62%),
+        linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 34px 34px, 34px 34px;
+    }
+
+    .font-hud {
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    .font-mono-hud {
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    /* Subtle CRT scanline overlay */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 240, 255, 0.018) 0px,
+        rgba(0, 240, 255, 0.018) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    }
+
+    /* Holographic Glass Panels */
+    .hud-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-cyan);
+      box-shadow:
+        0 0 18px rgba(0, 240, 255, 0.08),
+        inset 0 0 22px rgba(0, 136, 255, 0.08);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      position: relative;
+    }
+
+    .hud-panel::before,
+    .hud-panel::after {
+      content: '';
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-color: var(--neon-cyan);
+      pointer-events: none;
+    }
+    .hud-panel::before {
+      top: -1px;
+      left: -1px;
+      border-top: 2px solid var(--neon-cyan);
+      border-left: 2px solid var(--neon-cyan);
+    }
+    .hud-panel::after {
+      bottom: -1px;
+      right: -1px;
+      border-bottom: 2px solid var(--neon-cyan);
+      border-right: 2px solid var(--neon-cyan);
+    }
+
+    /* Glow Text */
+    .glow-cyan {
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.75), 0 0 24px rgba(0, 136, 255, 0.45);
+    }
+    .glow-amber {
+      text-shadow: 0 0 10px rgba(255, 170, 0, 0.8);
+    }
+    .glow-crimson {
+      text-shadow: 0 0 10px rgba(255, 42, 75, 0.85);
+    }
+
+    /* Arc Reactor Core Container */
+    .reactor-wrapper {
+      position: relative;
+      width: min(74vw, 310px);
+      height: min(74vw, 310px);
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    .reactor-ring-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    @keyframes spinCW {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes spinCCW {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    @keyframes corePulse {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.07); opacity: 1; }
+    }
+
+    .spin-slow { animation: spinCW 28s linear infinite; transform-origin: center; }
+    .spin-med-ccw { animation: spinCCW 16s linear infinite; transform-origin: center; }
+    .spin-fast { animation: spinCW 6s linear infinite; transform-origin: center; }
+    .pulse-core { animation: corePulse 2.4s ease-in-out infinite; transform-origin: center; }
+
+    /* State-driven speed & color overrides */
+    .state-LISTENING .spin-slow { animation-duration: 8s; }
+    .state-LISTENING .spin-med-ccw { animation-duration: 5s; }
+    .state-LISTENING .pulse-core { animation-duration: 0.8s; }
+
+    .state-THINKING .spin-slow { animation-duration: 4s; }
+    .state-THINKING .spin-med-ccw { animation-duration: 2.5s; }
+    .state-THINKING .spin-fast { animation-duration: 1.2s; }
+
+    .state-SPEAKING .spin-slow { animation-duration: 10s; }
+    .state-SPEAKING .spin-med-ccw { animation-duration: 6s; }
+    .state-SPEAKING .pulse-core { animation-duration: 0.55s; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(0, 20, 35, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0, 240, 255, 0.4);
+      border-radius: 999px;
+    }
+
+    /* Range slider styling */
+    input[type="range"].hud-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(0, 240, 255, 0.18);
+      outline: none;
+    }
+    input[type="range"].hud-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--neon-cyan);
+      box-shadow: 0 0 10px var(--neon-cyan);
+      cursor: pointer;
+    }
+
+    .hud-btn {
+      background: rgba(0, 240, 255, 0.08);
+      border: 1px solid rgba(0, 240, 255, 0.38);
+      color: #dff9ff;
+      transition: all 0.2s ease;
+    }
+    .hud-btn:hover, .hud-btn:active {
+      background: rgba(0, 240, 255, 0.22);
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.35);
+    }
+
+    .hud-btn-danger {
+      background: rgba(255, 42, 75, 0.12);
+      border: 1px solid rgba(255, 42, 75, 0.5);
+      color: #ffd6dd;
+    }
+    .hud-btn-danger:hover, .hud-btn-danger:active {
+      background: rgba(255, 42, 75, 0.28);
+      box-shadow: 0 0 14px rgba(255, 42, 75, 0.45);
+    }
+  </style>
+</head>
+
+<body class="flex flex-col min-h-screen text-sm sm:text-base">
+  <div class="scanlines"></div>
+
+  <!-- TOP TELEMETRY BAR -->
+  <header class="sticky top-0 z-30 border-b border-cyan-400/25 bg-[#02060c]/85 backdrop-blur-md px-3 sm:px-6 py-2.5">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-full border border-cyan-400 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(0,240,255,0.45)]">
+          <div class="w-3.5 h-3.5 rounded-full bg-cyan-300 shadow-[0_0_10px_#00f0ff]"></div>
+        </div>
+        <div class="truncate">
+          <h1 class="font-hud font-bold tracking-[0.2em] text-cyan-300 text-sm sm:text-lg glow-cyan leading-none">
+            J.A.R.V.I.S.
+          </h1>
+          <p class="font-mono-hud text-[10px] sm:text-xs text-cyan-400/80 tracking-widest mt-0.5 truncate">
+            STARK IND. • <span id="header-model-badge">gemini-3.5-flash-lite</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div id="live-clock" class="hidden md:block font-mono-hud text-xs text-cyan-300 border border-cyan-400/30 rounded px-2.5 py-1 bg-cyan-950/30">
+          00:00:00
+        </div>
+        <button id="btn-install-guide" class="hud-btn rounded-lg px-2.5 py-1.5 sm:px-3 text-xs font-hud tracking-wider flex items-center gap-1.5" title="Install as Standalone App">
+          <svg class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
+          </svg>
+          <span class="hidden sm:inline">APP</span>
+        </button>
+        <button id="btn-open-settings" class="hud-btn rounded-lg px-2.5 py-1.5 sm:px-3 text-xs font-hud tracking-wider flex items-center gap-1.5" title="System & Voice Settings">
+          <svg class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          <span class="hidden sm:inline">CONFIG</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN HUD WORKSPACE -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- LEFT TELEMETRY PANEL (Desktop flanking / Mobile below) -->
+    <section class="order-2 lg:order-1 lg:col-span-3 flex flex-col gap-3">
+      <!-- System Status Card -->
+      <div class="hud-panel rounded-xl p-3.5">
+        <div class="flex items-center justify-between border-b border-cyan-400/20 pb-2 mb-2.5">
+          <span class="font-hud text-[11px] tracking-[0.18em] text-cyan-300">SYSTEM STATUS</span>
+          <span id="api-status-dot" class="inline-flex items-center gap-1 font-mono-hud text-[10px] text-amber-300">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> NO KEY
+          </span>
+        </div>
+        <div class="space-y-2 font-mono-hud text-xs">
+          <div class="flex justify-between">
+            <span class="text-cyan-400/70">NEURAL CORE</span>
+            <span id="stat-state" class="text-cyan-200">IDLE</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-cyan-400/70">AI ENGINE</span>
+            <span id="stat-model" class="text-cyan-200 truncate max-w-[140px]">3.5-flash-lite</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-cyan-400/70">VOICE ID</span>
+            <span id="stat-voice" class="text-cyan-200 truncate max-w-[140px]">SCANNING...</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-cyan-400/70">PITCH / RATE</span>
+            <span id="stat-pitch-rate" class="text-cyan-200">1.35 / 1.05</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CPU / Neural Load Waveform -->
+      <div class="hud-panel rounded-xl p-3.5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="font-hud text-[11px] tracking-[0.18em] text-cyan-300">NEURAL TELEMETRY</span>
+          <span id="cpu-percent" class="font-mono-hud text-xs text-cyan-200">18%</span>
+        </div>
+        <canvas id="telemetry-canvas" class="w-full h-20 rounded bg-black/40 border border-cyan-500/20"></canvas>
+        <div class="grid grid-cols-3 gap-2 mt-2.5 text-center font-mono-hud text-[10px]">
+          <div class="bg-cyan-950/40 border border-cyan-500/20 rounded py-1">
+            <div class="text-cyan-400/70">LATENCY</div>
+            <div id="stat-latency" class="text-cyan-200">-- ms</div>
+          </div>
+          <div class="bg-cyan-950/40 border border-cyan-500/20 rounded py-1">
+            <div class="text-cyan-400/70">ARC PWR</div>
+            <div class="text-cyan-200">98.4%</div>
+          </div>
+          <div class="bg-cyan-950/40 border border-cyan-500/20 rounded py-1">
+            <div class="text-cyan-400/70">MODE</div>
+            <div class="text-cyan-200">PWA</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTER ARC REACTOR & VOICE INTERFACE -->
+    <section class="order-1 lg:order-2 lg:col-span-6 flex flex-col items-center gap-4">
+      <!-- Status Banner -->
+      <div class="w-full flex flex-col items-center text-center">
+        <div id="status-pill" class="font-hud text-xs sm:text-sm tracking-[0.26em] text-cyan-300 glow-cyan px-4 py-1 rounded-full border border-cyan-400/40 bg-cyan-950/40">
+          STATUS: IDLE
+        </div>
+        <p id="status-subtext" class="font-mono-hud text-xs text-cyan-200/75 mt-1.5">
+          Tap the Arc Reactor to speak, or type a command below.
+        </p>
+      </div>
+
+      <!-- 3D-Style Animated Arc Reactor Core -->
+      <div id="reactor-core" class="reactor-wrapper flex items-center justify-center state-IDLE" role="button" tabindex="0" aria-label="Activate J.A.R.V.I.S. Voice Input">
+        <!-- Audio-reactive Canvas Ring -->
+        <canvas id="reactor-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+
+        <!-- Layered SVG Concentric Holographic Rings -->
+        <svg class="reactor-ring-svg pointer-events-none" viewBox="0 0 300 300">
+          <defs>
+            <filter id="cyanGlow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <radialGradient id="coreGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#e8feff" stop-opacity="1" />
+              <stop offset="45%" stop-color="#00f0ff" stop-opacity="0.85" />
+              <stop offset="100%" stop-color="#0088ff" stop-opacity="0.1" />
+            </radialGradient>
+          </defs>
+
+          <!-- Outer Calibration Ring -->
+          <g class="spin-slow">
+            <circle cx="150" cy="150" r="136" fill="none" stroke="rgba(0,240,255,0.3)" stroke-width="1.5" stroke-dasharray="14 8 3 8" />
+            <circle cx="150" cy="150" r="126" fill="none" stroke="rgba(0,136,255,0.45)" stroke-width="2" stroke-dasharray="48 16 12 16" />
+          </g>
+
+          <!-- Middle Counter-Rotating Reticle Ring -->
+          <g class="spin-med-ccw">
+            <circle cx="150" cy="150" r="102" fill="none" stroke="#00f0ff" stroke-width="2.5" stroke-dasharray="30 14 6 14" opacity="0.85" filter="url(#cyanGlow)" />
+            <circle cx="150" cy="150" r="88" fill="none" stroke="rgba(0,240,255,0.4)" stroke-width="1.5" stroke-dasharray="4 6" />
+          </g>
+
+          <!-- Inner Turbine Segments -->
+          <g class="spin-fast">
+            <circle cx="150" cy="150" r="68" fill="none" stroke="#0088ff" stroke-width="4" stroke-dasharray="18 24" opacity="0.9" />
+            <circle cx="150" cy="150" r="56" fill="none" stroke="#00f0ff" stroke-width="1.5" opacity="0.7" />
+          </g>
+
+          <!-- Core Glow Sphere -->
+          <g class="pulse-core">
+            <circle id="svg-core-glow" cx="150" cy="150" r="42" fill="url(#coreGrad)" filter="url(#cyanGlow)" />
+            <circle cx="150" cy="150" r="24" fill="none" stroke="#e8feff" stroke-width="2" opacity="0.9" />
+          </g>
+
+          <!-- Crosshair Targeting Reticles -->
+          <line x1="150" y1="6" x2="150" y2="26" stroke="#00f0ff" stroke-width="2" />
+          <line x1="150" y1="274" x2="150" y2="294" stroke="#00f0ff" stroke-width="2" />
+          <line x1="6" y1="150" x2="26" y2="150" stroke="#00f0ff" stroke-width="2" />
+          <line x1="274" y1="150" x2="294" y2="150" stroke="#00f0ff" stroke-width="2" />
+        </svg>
+
+        <!-- Center Interactive Label -->
+        <div class="relative z-10 flex flex-col items-center justify-center text-center pointer-events-none">
+          <svg id="mic-icon" class="w-7 h-7 text-[#02060c] drop-shadow-[0_0_6px_rgba(255,255,255,0.8)]" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3zm5-3a1 1 0 10-2 0 3 3 0 11-6 0 1 1 0 10-2 0 5 5 0 004 4.9V19H9a1 1 0 100 2h6a1 1 0 100-2h-2v-3.1A5 5 0 0017 11z" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Control Buttons Row -->
+      <div class="flex flex-wrap items-center justify-center gap-2 w-full">
+        <button id="btn-mic-toggle" class="hud-btn rounded-xl px-4 py-2.5 text-xs font-hud tracking-widest flex items-center gap-2">
+          <span>●</span> <span id="btn-mic-label">LISTEN</span>
+        </button>
+        <button id="btn-abort-speech" class="hud-btn-danger rounded-xl px-4 py-2.5 text-xs font-hud tracking-widest flex items-center gap-1.5">
+          <span>■</span> MUTE / STOP
+        </button>
+        <button id="btn-clear-log" class="hud-btn rounded-xl px-3 py-2.5 text-xs font-hud tracking-widest">
+          CLEAR
+        </button>
+      </div>
+
+      <!-- Quick Command Chips -->
+      <div class="flex flex-wrap items-center justify-center gap-2 w-full">
+        <button class="quick-chip hud-btn rounded-full px-3 py-1.5 text-[11px] font-mono-hud" data-cmd="Run full system diagnostics and report status.">
+          System Diagnostics
+        </button>
+        <button class="quick-chip hud-btn rounded-full px-3 py-1.5 text-[11px] font-mono-hud" data-cmd="What is the exact current time and date?">
+          Current Time
+        </button>
+        <button class="quick-chip hud-btn rounded-full px-3 py-1.5 text-[11px] font-mono-hud" data-cmd="Give me a brief tactical status summary, Jarvis.">
+          Brief Status
+        </button>
+      </div>
+
+      <!-- Audio Spectrum Visualizer Bar -->
+      <div class="w-full hud-panel rounded-xl px-3 py-2">
+        <div class="flex items-center justify-between text-[10px] font-mono-hud text-cyan-400/75 mb-1">
+          <span>AUDIO SPECTRUM</span>
+          <span id="spectrum-mode">STANDBY</span>
+        </div>
+        <canvas id="spectrum-canvas" class="w-full h-10"></canvas>
+      </div>
+
+      <!-- Text Command Input Bar -->
+      <form id="cmd-form" class="w-full flex gap-2">
+        <input
+          id="cmd-input"
+          type="text"
+          autocomplete="off"
+          placeholder="Issue command to J.A.R.V.I.S., Sir..."
+          class="flex-1 rounded-xl bg-black/55 border border-cyan-400/40 px-4 py-3 text-sm text-cyan-50 placeholder-cyan-400/45 focus:outline-none focus:border-cyan-300 focus:shadow-[0_0_16px_rgba(0,240,255,0.28)] font-mono-hud"
+        />
+        <button
+          type="submit"
+          class="hud-btn rounded-xl px-4 sm:px-5 py-3 font-hud text-xs tracking-widest shrink-0"
+        >
+          SEND
+        </button>
+      </form>
+    </section>
+
+    <!-- RIGHT TELEMETRY: CONVERSATION LOG -->
+    <section class="order-3 lg:col-span-3 flex flex-col gap-3">
+      <div class="hud-panel rounded-xl p-3.5 flex flex-col h-[340px] lg:h-[520px]">
+        <div class="flex items-center justify-between border-b border-cyan-400/20 pb-2 mb-2.5 shrink-0">
+          <span class="font-hud text-[11px] tracking-[0.18em] text-cyan-300">COMM LOG</span>
+          <span id="log-count" class="font-mono-hud text-[10px] text-cyan-400/70">1 ENTRY</span>
+        </div>
+        <div id="chat-log" class="flex-1 overflow-y-auto space-y-2.5 pr-1 text-xs sm:text-[13px] leading-relaxed">
+          <div class="rounded-lg border border-cyan-400/25 bg-cyan-950/35 p-2.5">
+            <div class="font-hud text-[10px] tracking-widest text-cyan-300 mb-1">J.A.R.V.I.S.</div>
+            <p class="text-cyan-50/90">All systems online, Sir. Configure your Gemini API key in <strong>CONFIG</strong> and tap the Arc Reactor whenever you are ready.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SETTINGS / CONFIG MODAL -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
+    <div class="hud-panel rounded-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto p-5">
+      <div class="flex items-center justify-between border-b border-cyan-400/25 pb-3 mb-4">
+        <h2 class="font-hud text-sm tracking-[0.2em] text-cyan-300 glow-cyan">SYSTEM CONFIGURATION</h2>
+        <button id="btn-close-settings" class="hud-btn rounded-lg px-2.5 py-1 text-xs">✕</button>
+      </div>
+
+      <div class="space-y-4">
+        <!-- Gemini API Key -->
+        <div>
+          <label class="block font-hud text-[11px] tracking-wider text-cyan-300 mb-1">GEMINI API KEY</label>
+          <input
+            id="cfg-api-key"
+            type="password"
+            placeholder="AIzaSy..."
+            class="w-full rounded-lg bg-black/60 border border-cyan-400/40 px-3 py-2.5 text-sm font-mono-hud text-cyan-50 focus:outline-none focus:border-cyan-300"
+          />
+          <p class="text-[11px] text-cyan-400/70 mt-1">Stored locally in your browser (localStorage).</p>
+        </div>
+
+        <!-- Gemini Model Selector (3.5+) -->
+        <div>
+          <label class="block font-hud text-[11px] tracking-wider text-cyan-300 mb-1">NEURAL MODEL (3.5+)</label>
+          <select
+            id="cfg-model"
+            class="w-full rounded-lg bg-[#041222] border border-cyan-400/40 px-3 py-2.5 text-sm font-mono-hud text-cyan-50 focus:outline-none focus:border-cyan-300"
+          >
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Default • Fast)</option>
+            <option value="gemini-3.6-flash">gemini-3.6-flash (Balanced)</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash (Peak Accuracy)</option>
+          </select>
+        </div>
+
+        <!-- Male Voice Selector -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="font-hud text-[11px] tracking-wider text-cyan-300">VOICE SYNTHESIS (MALE PRIORITY)</label>
+            <button id="btn-test-voice" type="button" class="hud-btn rounded px-2 py-0.5 text-[10px] font-hud">TEST VOICE</button>
+          </div>
+          <select
+            id="cfg-voice"
+            class="w-full rounded-lg bg-[#041222] border border-cyan-400/40 px-3 py-2.5 text-xs font-mono-hud text-cyan-50 focus:outline-none focus:border-cyan-300"
+          ></select>
+          <p class="text-[11px] text-cyan-400/70 mt-1">Automatically filters out known female voices and prioritizes male voices.</p>
+        </div>
+
+        <!-- Pitch Slider -->
+        <div>
+          <div class="flex justify-between font-mono-hud text-xs mb-1">
+            <span class="text-cyan-300">VOICE PITCH (HIGH-PITCH MALE)</span>
+            <span id="val-pitch" class="text-cyan-100">1.35</span>
+          </div>
+          <input id="cfg-pitch" type="range" min="0.5" max="2.0" step="0.05" value="1.35" class="hud-slider" />
+        </div>
+
+        <!-- Rate Slider -->
+        <div>
+          <div class="flex justify-between font-mono-hud text-xs mb-1">
+            <span class="text-cyan-300">SPEECH RATE</span>
+            <span id="val-rate" class="text-cyan-100">1.05</span>
+          </div>
+          <input id="cfg-rate" type="range" min="0.5" max="2.0" step="0.05" value="1.05" class="hud-slider" />
+        </div>
+
+        <!-- Save Button -->
+        <button id="btn-save-settings" class="w-full hud-btn rounded-xl py-3 font-hud text-xs tracking-[0.2em] text-cyan-100">
+          SAVE & APPLY CONFIG
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STANDALONE PWA / GITHUB PAGES INSTALL MODAL -->
+  <div id="install-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
+    <div class="hud-panel rounded-2xl w-full max-w-md p-5">
+      <div class="flex items-center justify-between border-b border-cyan-400/25 pb-3 mb-4">
+        <h2 class="font-hud text-sm tracking-[0.2em] text-cyan-300 glow-cyan">STANDALONE APP SETUP</h2>
+        <button id="btn-close-install" class="hud-btn rounded-lg px-2.5 py-1 text-xs">✕</button>
+      </div>
+
+      <ol class="space-y-3 text-xs sm:text-sm text-cyan-50/90 leading-relaxed list-decimal list-inside">
+        <li>
+          <strong class="text-cyan-300">Upload to GitHub:</strong> Open the GitHub app, create a public repository (e.g., <code class="bg-cyan-950/60 px-1 rounded">jarvis-hud</code>), and upload this single file named <code class="bg-cyan-950/60 px-1 rounded">index.html</code>.
+        </li>
+        <li>
+          <strong class="text-cyan-300">Enable GitHub Pages:</strong> Go to <em>Settings → Pages</em>, select branch <code class="bg-cyan-950/60 px-1 rounded">main</code> and folder <code class="bg-cyan-950/60 px-1 rounded">/ (root)</code>, then click <strong>Save</strong>.
+        </li>
+        <li>
+          <strong class="text-cyan-300">Install on Mobile Chrome:</strong> Open your GitHub Pages link in Chrome, tap the <strong>⋮ Menu</strong>, and choose <strong>Add to Home screen / Install app</strong> to run J.A.R.V.I.S. full-screen like a native app.
+        </li>
+      </ol>
+
+      <div class="mt-4 pt-3 border-t border-cyan-400/20 flex justify-end">
+        <button id="btn-ok-install" class="hud-btn rounded-xl px-5 py-2 font-hud text-xs tracking-widest">
+          UNDERSTOOD
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION (Replaces alert()) -->
+  <div id="hud-toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-xl border border-cyan-400/60 bg-[#041222]/95 text-cyan-200 font-mono-hud text-xs shadow-[0_0_20px_rgba(0,240,255,0.35)]"></div>
+
+  <script>
+    /*************************************************************************
+     * J.A.R.V.I.S. MARK VII — CORE ENGINE
+     *************************************************************************/
+    const STORAGE_KEY = 'jarvis_hud_config_v3';
+
+    const DEFAULT_CONFIG = {
+      apiKey: '',
+      model: 'gemini-3.5-flash-lite',
+      voiceURI: '',
+      pitch: 1.35,
+      rate: 1.05
+    };
+
+    const SYSTEM_INSTRUCTION =
+      'You are J.A.R.V.I.S., Tony Stark\'s loyal, calm, British-style AI butler. ' +
+      'Address the user respectfully as "Sir". ' +
+      'Be razor-sharp, highly accurate, concise, and direct with zero filler or unnecessary markdown formatting ' +
+      'since your replies are spoken aloud via speech synthesis.';
+
+    let config = loadConfig();
+    let appState = 'IDLE'; // IDLE | LISTENING | THINKING | SPEAKING
+    let voices = [];
+    let recognition = null;
+    let isListening = false;
+    let toastTimer = null;
+
+    // DOM Elements
+    const elReactor = document.getElementById('reactor-core');
+    const elStatusPill = document.getElementById('status-pill');
+    const elStatusSubtext = document.getElementById('status-subtext');
+    const elStatState = document.getElementById('stat-state');
+    const elStatModel = document.getElementById('stat-model');
+    const elHeaderModelBadge = document.getElementById('header-model-badge');
+    const elStatVoice = document.getElementById('stat-voice');
+    const elStatPitchRate = document.getElementById('stat-pitch-rate');
+    const elStatLatency = document.getElementById('stat-latency');
+    const elApiStatusDot = document.getElementById('api-status-dot');
+    const elChatLog = document.getElementById('chat-log');
+    const elLogCount = document.getElementById('log-count');
+    const elSpectrumMode = document.getElementById('spectrum-mode');
+    const elBtnMicLabel = document.getElementById('btn-mic-label');
+
+    // Modals & Inputs
+    const settingsModal = document.getElementById('settings-modal');
+    const installModal = document.getElementById('install-modal');
+    const cfgApiKey = document.getElementById('cfg-api-key');
+    const cfgModel = document.getElementById('cfg-model');
+    const cfgVoice = document.getElementById('cfg-voice');
+    const cfgPitch = document.getElementById('cfg-pitch');
+    const cfgRate = document.getElementById('cfg-rate');
+    const valPitch = document.getElementById('val-pitch');
+    const valRate = document.getElementById('val-rate');
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_CONFIG };
+        return { ...DEFAULT_CONFIG, ...JSON.parse(raw) };
+      } catch (e) {
+        return { ...DEFAULT_CONFIG };
+      }
+    }
+
+    function saveConfig() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+      } catch (e) {
+        showToast('Unable to save settings to localStorage.');
+      }
+    }
+
+    function showToast(msg, duration = 2800) {
+      const toast = document.getElementById('hud-toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), duration);
+    }
+
+    function setState(newState, subtext) {
+      appState = newState;
+      elReactor.className = `reactor-wrapper flex items-center justify-center state-${newState}`;
+      elStatState.textContent = newState;
+      elStatusPill.textContent = `STATUS: ${newState}`;
+      elSpectrumMode.textContent = newState === 'IDLE' ? 'STANDBY' : newState;
+
+      elStatusPill.classList.remove('text-cyan-300', 'text-amber-300', 'text-rose-400', 'glow-cyan', 'glow-amber', 'glow-crimson');
+      if (newState === 'LISTENING') {
+        elStatusPill.classList.add('text-amber-300', 'glow-amber');
+        elBtnMicLabel.textContent = 'LISTENING...';
+      } else if (newState === 'THINKING') {
+        elStatusPill.classList.add('text-rose-400', 'glow-crimson');
+        elBtnMicLabel.textContent = 'THINKING';
+      } else {
+        elStatusPill.classList.add('text-cyan-300', 'glow-cyan');
+        elBtnMicLabel.textContent = 'LISTEN';
+      }
+
+      if (subtext) elStatusSubtext.textContent = subtext;
+    }
+
+    function updateTelemetryUI() {
+      const shortModel = config.model.replace('gemini-', '');
+      elStatModel.textContent = shortModel;
+      elHeaderModelBadge.textContent = config.model;
+      elStatPitchRate.textContent = `${Number(config.pitch).toFixed(2)} / ${Number(config.rate).toFixed(2)}`;
+
+      if (config.apiKey && config.apiKey.trim().length > 10) {
+        elApiStatusDot.innerHTML = '<span class="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#00f0ff]"></span> ONLINE';
+        elApiStatusDot.className = 'inline-flex items-center gap-1 font-mono-hud text-[10px] text-cyan-300';
+      } else {
+        elApiStatusDot.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> NO KEY';
+        elApiStatusDot.className = 'inline-flex items-center gap-1 font-mono-hud text-[10px] text-amber-300';
+      }
+    }
+
+    /*************************************************************************
+     * STRICT HIGH-PITCHED MALE VOICE FILTERING (Web Speech API)
+     *************************************************************************/
+    const MALE_KEYWORDS = [
+      'google uk english male', 'david', 'daniel', 'mark', 'george', 'alex',
+      'rishi', 'ravi', 'male', 'arthur', 'oliver', 'james', 'guy', 'ryan',
+      'fred', 'aaron', 'en-gb-x-gbb', 'en-gb-x-gbd', 'en-us-x-iom', 'en-us-x-sfg'
+    ];
+    const FEMALE_KEYWORDS = [
+      'female', 'zira', 'samantha', 'victoria', 'google uk english female',
+      'heera', 'karen', 'moira', 'tessa', 'fiona', 'susan', 'linda', 'veena',
+      'jenny', 'aria', 'sonia', 'hazel', 'allison', 'ava', 'en-gb-x-gba',
+      'en-gb-x-gbc', 'en-us-x-tpf', 'en-us-x-tpc'
+    ];
+
+    function classifyVoice(voice) {
+      const name = (voice.name + ' ' + voice.voiceURI).toLowerCase();
+      const isFemale = FEMALE_KEYWORDS.some(k => name.includes(k));
+      const isMale = !isFemale && MALE_KEYWORDS.some(k => name.includes(k));
+      return { isMale, isFemale };
+    }
+
+    function populateVoices() {
+      if (!('speechSynthesis' in window)) {
+        elStatVoice.textContent = 'UNSUPPORTED';
+        return;
+      }
+      voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length) return;
+
+      const sorted = [...voices].sort((a, b) => {
+        const ca = classifyVoice(a);
+        const cb = classifyVoice(b);
+        if (ca.isMale && !cb.isMale) return -1;
+        if (!ca.isMale && cb.isMale) return 1;
+        if (!ca.isFemale && cb.isFemale) return -1;
+        if (ca.isFemale && !cb.isFemale) return 1;
+        return a.name.localeCompare(b.name);
+      });
+
+      cfgVoice.innerHTML = '';
+      sorted.forEach(v => {
+        const { isMale, isFemale } = classifyVoice(v);
+        const opt = document.createElement('option');
+        opt.value = v.voiceURI;
+        const tag = isMale ? '[MALE ★] ' : isFemale ? '[FEMALE] ' : '';
+        opt.textContent = `${tag}${v.name} (${v.lang})`;
+        cfgVoice.appendChild(opt);
+      });
+
+      // Ensure a male voice is selected by default
+      const currentExists = sorted.some(v => v.voiceURI === config.voiceURI);
+      if (!currentExists) {
+        const bestMale = sorted.find(v => classifyVoice(v).isMale) || sorted.find(v => !classifyVoice(v).isFemale) || sorted[0];
+        if (bestMale) {
+          config.voiceURI = bestMale.voiceURI;
+          saveConfig();
+        }
+      }
+      cfgVoice.value = config.voiceURI;
+      const activeVoice = sorted.find(v => v.voiceURI === config.voiceURI);
+      elStatVoice.textContent = activeVoice ? activeVoice.name.slice(0, 18) : 'DEFAULT';
+    }
+
+    function speakText(text) {
+      if (!('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const cleanText = text.replace(/[*_`#]/g, '').trim();
+        const utter = new SpeechSynthesisUtterance(cleanText);
+        const selectedVoice = voices.find(v => v.voiceURI === config.voiceURI);
+        if (selectedVoice) utter.voice = selectedVoice;
+        utter.pitch = Math.max(0.5, Math.min(2.0, Number(config.pitch) || 1.35));
+        utter.rate = Math.max(0.5, Math.min(2.0, Number(config.rate) || 1.05));
+
+        utter.onstart = () => setState('SPEAKING', 'Transmitting audio response, Sir...');
+        utter.onend = () => {
+          if (appState === 'SPEAKING') setState('IDLE', 'Ready for your next directive, Sir.');
+        };
+        utter.onerror = () => {
+          if (appState === 'SPEAKING') setState('IDLE', 'Audio output interrupted.');
+        };
+
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        setState('IDLE', 'Voice synthesis unavailable.');
+      }
+    }
+
+    function stopSpeech() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      if (isListening && recognition) {
+        try { recognition.stop(); } catch (e) {}
+      }
+      setState('IDLE', 'Audio halted. Standing by, Sir.');
+    }
+
+    /*************************************************************************
+     * CHAT LOG HELPER
+     *************************************************************************/
+    let entryCount = 1;
+    function appendMessage(role, text) {
+      entryCount++;
+      elLogCount.textContent = `${entryCount} ENTRIES`;
+      const isUser = role === 'USER';
+      const wrapper = document.createElement('div');
+      wrapper.className = isUser
+        ? 'rounded-lg border border-amber-400/30 bg-amber-950/20 p-2.5 ml-3'
+        : 'rounded-lg border border-cyan-400/25 bg-cyan-950/35 p-2.5 mr-2';
+
+      const header = document.createElement('div');
+      header.className = `font-hud text-[10px] tracking-widest mb-1 ${isUser ? 'text-amber-300' : 'text-cyan-300'}`;
+      header.textContent = isUser ? 'COMMANDER' : 'J.A.R.V.I.S.';
+
+      const body = document.createElement('p');
+      body.className = 'text-cyan-50/90 whitespace-pre-wrap break-words';
+      body.textContent = text;
+
+      wrapper.appendChild(header);
+      wrapper.appendChild(body);
+      elChatLog.appendChild(wrapper);
+      elChatLog.scrollTop = elChatLog.scrollHeight;
+    }
+
+    /*************************************************************************
+     * GEMINI 3.5+ REST API INTEGRATION
+     *************************************************************************/
+    async function queryJarvis(prompt) {
+      const trimmed = prompt.trim();
+      if (!trimmed) return;
+
+      appendMessage('USER', trimmed);
+
+      // Instant local answer for current time if API key isn't set
+      if (!config.apiKey || config.apiKey.trim().length < 10) {
+        if (/time|date/i.test(trimmed)) {
+          const now = new Date();
+          const reply = `The current time is ${now.toLocaleTimeString()}, Sir. Today is ${now.toLocaleDateString()}.`;
+          appendMessage('JARVIS', reply);
+          speakText(reply);
+          return;
+        }
+        const warn = 'Sir, my Gemini neural link requires an API key. Please open CONFIG and enter your key.';
+        appendMessage('JARVIS', warn);
+        speakText(warn);
+        return;
+      }
+
+      setState('THINKING', `Processing via ${config.model}...`);
+      const t0 = performance.now();
+
+      try {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.model)}:generateContent?key=${encodeURIComponent(config.apiKey.trim())}`;
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: SYSTEM_INSTRUCTION }]
+            },
+            contents: [
+              { role: 'user', parts: [{ text: trimmed }] }
+            ],
+            generationConfig: {
+              temperature: 0.4,
+              maxOutputTokens: 320
+            }
+          })
+        });
+
+        const latency = Math.round(performance.now() - t0);
+        elStatLatency.textContent = `${latency} ms`;
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          const errMsg = errData?.error?.message || `HTTP ${res.status}`;
+          throw new Error(errMsg);
+        }
+
+        const data = await res.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim()
+          || 'I received an empty telemetry packet from the neural core, Sir.';
+
+        appendMessage('JARVIS', reply);
+        speakText(reply);
+      } catch (err) {
+        const msg = `Neural link error, Sir: ${err.message}`;
+        appendMessage('JARVIS', msg);
+        setState('IDLE', 'Check API key or model selection.');
+        showToast(msg, 4200);
+      }
+    }
+
+    /*************************************************************************
+     * SPEECH RECOGNITION (Voice Input)
+     *************************************************************************/
+    function initSpeechRecognition() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return null;
+
+      const rec = new SR();
+      rec.lang = 'en-US';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+
+      rec.onstart = () => {
+        isListening = true;
+        setState('LISTENING', 'Listening for your voice command, Sir...');
+      };
+      rec.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript || '';
+        if (transcript) queryJarvis(transcript);
+      };
+      rec.onerror = (event) => {
+        isListening = false;
+        if (event.error !== 'no-speech' && event.error !== 'aborted') {
+          showToast(`Mic error: ${event.error}`);
+        }
+        if (appState === 'LISTENING') setState('IDLE', 'Tap the Arc Reactor to try again.');
+      };
+      rec.onend = () => {
+        isListening = false;
+        if (appState === 'LISTENING') setState('IDLE', 'Standing by, Sir.');
+      };
+      return rec;
+    }
+
+    function toggleListening() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      if (!recognition) recognition = initSpeechRecognition();
+      if (!recognition) {
+        showToast('SpeechRecognition not supported on this browser. Use text input below.');
+        return;
+      }
+      if (isListening) {
+        try { recognition.stop(); } catch (e) {}
+      } else {
+        try { recognition.start(); } catch (e) {
+          showToast('Microphone busy. Tap again in a moment.');
+        }
+      }
+    }
+
+    /*************************************************************************
+     * CANVAS VISUALIZERS (Arc Reactor Ring, Telemetry Wave, Audio Spectrum)
+     *************************************************************************/
+    let phase = 0;
+    const telemetryCanvas = document.getElementById('telemetry-canvas');
+    const spectrumCanvas = document.getElementById('spectrum-canvas');
+    const reactorCanvas = document.getElementById('reactor-canvas');
+
+    function resizeCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+      [telemetryCanvas, spectrumCanvas, reactorCanvas].forEach(c => {
+        if (!c) return;
+        const rect = c.getBoundingClientRect();
+        c.width = Math.max(1, Math.floor(rect.width * dpr));
+        c.height = Math.max(1, Math.floor(rect.height * dpr));
+      });
+    }
+
+    function drawVisualizers() {
+      phase += appState === 'SPEAKING' ? 0.16 : appState === 'THINKING' ? 0.22 : appState === 'LISTENING' ? 0.12 : 0.04;
+
+      const accent =
+        appState === 'LISTENING' ? '#ffaa00' :
+        appState === 'THINKING' ? '#ff2a4b' : '#00f0ff';
+
+      // 1. Telemetry Waveform
+      if (telemetryCanvas) {
+        const ctx = telemetryCanvas.getContext('2d');
+        const w = telemetryCanvas.width;
+        const h = telemetryCanvas.height;
+        ctx.clearRect(0, 0, w, h);
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        const amp = appState === 'IDLE' ? h * 0.14 : h * 0.34;
+        for (let x = 0; x < w; x += 4) {
+          const y = h / 2 + Math.sin(x * 0.045 + phase) * amp * Math.sin(x / w * Math.PI);
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      // 2. Audio Spectrum Bar
+      if (spectrumCanvas) {
+        const ctx = spectrumCanvas.getContext('2d');
+        const w = spectrumCanvas.width;
+        const h = spectrumCanvas.height;
+        ctx.clearRect(0, 0, w, h);
+        const bars = 28;
+        const gap = w / bars;
+        ctx.fillStyle = accent;
+        for (let i = 0; i < bars; i++) {
+          const base = appState === 'IDLE' ? 0.18 : appState === 'LISTENING' ? 0.65 : 0.85;
+          const wave = Math.abs(Math.sin(phase * 1.3 + i * 0.48)) * base;
+          const bh = Math.max(3, wave * h);
+          ctx.fillRect(i * gap + 2, h - bh, Math.max(2, gap - 4), bh);
+        }
+      }
+
+      // 3. Reactor Reactive Energy Dots
+      if (reactorCanvas) {
+        const ctx = reactorCanvas.getContext('2d');
+        const w = reactorCanvas.width;
+        const h = reactorCanvas.height;
+        const cx = w / 2;
+        const cy = h / 2;
+        ctx.clearRect(0, 0, w, h);
+        const rBase = Math.min(w, h) * 0.43;
+        const spikes = 36;
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2;
+        for (let i = 0; i < spikes; i++) {
+          const angle = (i / spikes) * Math.PI * 2 + phase * 0.15;
+          const boost = appState === 'IDLE' ? 0.02 : Math.abs(Math.sin(phase * 1.5 + i)) * 0.07;
+          const r1 = rBase;
+          const r2 = rBase * (1 + boost);
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(angle) * r1, cy + Math.sin(angle) * r1);
+          ctx.lineTo(cx + Math.cos(angle) * r2, cy + Math.sin(angle) * r2);
+          ctx.stroke();
+        }
+      }
+
+      requestAnimationFrame(drawVisualizers);
+    }
+
+    /*************************************************************************
+     * LIVE CLOCK & CPU MOCK
+     *************************************************************************/
+    function updateClock() {
+      const elClock = document.getElementById('live-clock');
+      const elCpu = document.getElementById('cpu-percent');
+      const now = new Date();
+      if (elClock) elClock.textContent = now.toTimeString().split(' ')[0];
+      if (elCpu) {
+        const base = appState === 'THINKING' ? 78 : appState === 'SPEAKING' ? 54 : appState === 'LISTENING' ? 42 : 16;
+        elCpu.textContent = `${base + Math.floor(Math.random() * 8)}%`;
+      }
+    }
+
+    /*************************************************************************
+     * EVENT LISTENERS
+     *************************************************************************/
+    elReactor.addEventListener('click', toggleListening);
+    elReactor.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggleListening();
+      }
+    });
+    document.getElementById('btn-mic-toggle').addEventListener('click', toggleListening);
+    document.getElementById('btn-abort-speech').addEventListener('click', stopSpeech);
+    document.getElementById('btn-clear-log').addEventListener('click', () => {
+      elChatLog.innerHTML = '';
+      entryCount = 0;
+      elLogCount.textContent = '0 ENTRIES';
+      showToast('Communication log cleared.');
+    });
+
+    document.querySelectorAll('.quick-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cmd = btn.getAttribute('data-cmd');
+        if (cmd) queryJarvis(cmd);
+      });
+    });
+
+    document.getElementById('cmd-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('cmd-input');
+      const val = input.value;
+      input.value = '';
+      queryJarvis(val);
+    });
+
+    // Settings Modal
+    function openSettings() {
+      cfgApiKey.value = config.apiKey;
+      cfgModel.value = config.model;
+      cfgPitch.value = config.pitch;
+      cfgRate.value = config.rate;
+      valPitch.textContent = Number(config.pitch).toFixed(2);
+      valRate.textContent = Number(config.rate).toFixed(2);
+      populateVoices();
+      settingsModal.classList.remove('hidden');
+      settingsModal.classList.add('flex');
+    }
+    function closeSettings() {
+      settingsModal.classList.add('hidden');
+      settingsModal.classList.remove('flex');
+    }
+    document.getElementById('btn-open-settings').addEventListener('click', openSettings);
+    document.getElementById('btn-close-settings').addEventListener('click', closeSettings);
+    cfgPitch.addEventListener('input', () => { valPitch.textContent = Number(cfgPitch.value).toFixed(2); });
+    cfgRate.addEventListener('input', () => { valRate.textContent = Number(cfgRate.value).toFixed(2); });
+
+    document.getElementById('btn-test-voice').addEventListener('click', () => {
+      config.voiceURI = cfgVoice.value;
+      config.pitch = parseFloat(cfgPitch.value);
+      config.rate = parseFloat(cfgRate.value);
+      speakText('Good evening, Sir. J.A.R.V.I.S. high-pitched male voice calibration is operating at peak efficiency.');
+    });
+
+    document.getElementById('btn-save-settings').addEventListener('click', () => {
+      config.apiKey = cfgApiKey.value.trim();
+      config.model = cfgModel.value;
+      config.voiceURI = cfgVoice.value;
+      config.pitch = parseFloat(cfgPitch.value);
+      config.rate = parseFloat(cfgRate.value);
+      saveConfig();
+      updateTelemetryUI();
+      populateVoices();
+      closeSettings();
+      showToast('Configuration saved, Sir.');
+    });
+
+    // Install Guide Modal
+    document.getElementById('btn-install-guide').addEventListener('click', () => {
+      installModal.classList.remove('hidden');
+      installModal.classList.add('flex');
+    });
+    const closeInstall = () => {
+      installModal.classList.add('hidden');
+      installModal.classList.remove('flex');
+    };
+    document.getElementById('btn-close-install').addEventListener('click', closeInstall);
+    document.getElementById('btn-ok-install').addEventListener('click', closeInstall);
+
+    // Startup
+    window.addEventListener('resize', resizeCanvases);
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+    }
+
+    window.onload = function () {
+      updateTelemetryUI();
+      populateVoices();
+      resizeCanvases();
+      updateClock();
+      setInterval(updateClock, 1000);
+      drawVisualizers();
+    };
+  </script>
+</body>
+</html>
